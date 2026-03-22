@@ -1,0 +1,6 @@
+{
+  "/api/admin/obras/route": "app/api/admin/obras/route.js",
+  "/api/admin/catalogos/contratistas/route": "app/api/admin/catalogos/contratistas/route.js",
+  "/api/admin/catalogos/cargos/route": "app/api/admin/catalogos/cargos/route.js",
+  "/api/admin/catalogos/encargados/route": "app/api/admin/catalogos/encargados/route.js"
+}

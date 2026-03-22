@@ -1,0 +1,263 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String   @id @default(cuid())
+  identification String   @unique
+  email          String   @unique
+  password       String
+  name           String
+  role           String   @default("SUPER_ADMIN")
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  informes  InformeDiario[]
+}
+
+model Project {
+  id          String          @id @default(cuid())
+  consecutivo Int?            // Número consecutivo de la obra (se asigna al crear)
+  name        String
+  description String?
+  code        String          @unique
+  startDate   DateTime?       // Fecha inicio obra
+  endDate     DateTime?       // Fecha fin obra
+  isActive    Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  informes    InformeDiario[]
+}
+
+model InformeDiario {
+  id                 String    @id @default(cuid())
+  date               DateTime
+  jornada            String
+  condiciones        String?
+  actividades        String?
+  incidentes         String?
+  evidenciasUrl      String?
+
+  // Evidencias y cierre
+  registroFotografico        Boolean? @default(false)
+  observacionesGenerales     String?
+  observaciones               String?
+  responsableDiligenciamiento String?
+  residenteObra              String?
+  auxiliarIngenieria         String?
+  vistoBuenoDirectorObra     String?
+
+  // Datos generales
+  informeConsecutivo Int?
+  informeNo          String?
+  centroTrabajoConsecutivo Int?
+  centroTrabajo      String?
+  frenteObra         String?
+  contratista        String?
+  encargadoReporte   String?
+  cargo              String?
+  horaEntrada        String?   // "HH:mm"
+  horaSalida         String?   // "HH:mm"
+
+  // Jornada y condiciones
+  huboSuspension     Boolean?  @default(false)
+  motivoSuspension   String?
+  horaSuspension     String?   // "HH:mm"
+  horaReinicio       String?   // "HH:mm"
+  tipoClima          String?
+  horasClima         Float?
+
+  // Relaciones
+  userId             String
+  user               User      @relation(fields: [userId], references: [id])
+
+  projectId          String
+  project            Project   @relation(fields: [projectId], references: [id])
+
+  personal           PersonalObra[]
+  equipos            EquipoObra[]
+  materialIngresos  MaterialIngreso[]
+  materialEntregas  MaterialEntrega[]
+  actividadesObra  ActividadObra[]
+  ensayosObra       EnsayoObra[]
+  danosRedesObra    DanoRedesObra[]
+  noConformidadesObra NoConformidadObra[]
+
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@unique([projectId, date])
+}
+
+model PersonalObra {
+  id             String   @id @default(cuid())
+  nombre         String
+  cargo          String
+  subcontratista String?
+  horaEntrada    String?  // "HH:mm"
+  horaSalida     String?  // "HH:mm"
+
+  informeId      String
+  informe        InformeDiario @relation(fields: [informeId], references: [id], onDelete: Cascade)
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model EquipoObra {
+  id            String   @id @default(cuid())
+  descripcion   String
+  placaRef      String?
+  propiedad     String?  // PROPIO / ALQUILADO
+  estado        String?  // Selección libre (ej. Operativo / Fuera de servicio)
+  horasTrabajadas Float?
+  horaIngreso   String?  // "HH:mm"
+  horaSalida    String?  // "HH:mm"
+
+  informeId     String
+  informe       InformeDiario @relation(fields: [informeId], references: [id], onDelete: Cascade)
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model MaterialIngreso {
+  id            String   @id @default(cuid())
+  proveedor     String
+  tipoMaterial  String
+  noRemision    String
+  unidad        String
+  cantidad      Float?
+
+  informeId     String
+  informe       InformeDiario @relation(fields: [informeId], references: [id], onDelete: Cascade)
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model MaterialEntrega {
+  id            String   @id @default(cuid())
+  tipoMaterial  String
+  unidad        String
+  cantidad      Float?
+  contratista   String
+  firmaRecibido Boolean  @default(false)
+
+  informeId     String
+  informe       InformeDiario @relation(fields: [informeId], references: [id], onDelete: Cascade)
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model ActividadObra {
+  id               String   @id @default(cuid())
+  pk               String
+  abscisado        String
+  itemContractual  String
+  descripcion      String
+  unidadMedida     String
+  observacion      Boolean  @default(false)
+  imagenUrl        String?
+  largo            Float?
+  ancho            Float?
+  altura           Float?
+  cantidadTotal    Float?   // m3
+
+  informeId        String
+  informe          InformeDiario @relation(fields: [informeId], references: [id], onDelete: Cascade)
+
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model EnsayoObra {
+  id              String   @id @default(cuid())
+  materialActividad String
+  tipoEnsayo     String
+  idMuestra      String
+
+  laboratorio     String
+  localizacion   String
+  resultado       String
+  observacion    String?
+
+  informeId       String
+  informe         InformeDiario @relation(fields: [informeId], references: [id], onDelete: Cascade)
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model DanoRedesObra {
+  id            String   @id @default(cuid())
+
+  horaReporte   String?
+  direccion     String
+  tipoDano      String
+  entidad       String
+  noReporte     String
+
+  observacion   String?
+
+  informeId      String
+  informe        InformeDiario @relation(fields: [informeId], references: [id], onDelete: Cascade)
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model NoConformidadObra {
+  id String @id @default(cuid())
+
+  noConformidad String
+  detalle        String
+  estado         String
+
+  informeId       String
+  informe         InformeDiario @relation(fields: [informeId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ContratistaCatalog {
+  id        String   @id @default(cuid())
+  nombre    String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model EncargadoReporteCatalog {
+  id        String   @id @default(cuid())
+  nombre    String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model CargoCatalog {
+  id        String   @id @default(cuid())
+  nombre    String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model RoleMenuPermission {
+  role    String
+  menuKey String
+
+  @@id([role, menuKey])
+}
+
+model RoleLabel {
+  role  String @id
+  label String
+}
