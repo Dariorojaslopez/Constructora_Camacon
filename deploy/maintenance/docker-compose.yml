@@ -1,0 +1,88 @@
+# Propuesta. No sustituye el stack en marcha hasta seguir el manual.
+# `docker compose up` sin perfil no crea ni reinicia servicios.
+# PostgreSQL usa la imagen y el volumen ya existentes. No publica el puerto 5432.
+
+name: appcamacon
+
+services:
+  postgres:
+    profiles: ["database"]
+    image: ${POSTGRES_IMAGE:?definir POSTGRES_IMAGE con la imagen que ya ejecuta postgres_db}
+    pull_policy: never
+    container_name: postgres_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?definir POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-appdb}
+    volumes:
+      - ${POSTGRES_VOLUME_NAME:?definir POSTGRES_VOLUME_NAME con el volumen ya montado en /var/lib/postgresql/data}:/var/lib/postgresql/data
+    networks:
+      camacon:
+        aliases:
+          - postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  app:
+    profiles: ["app"]
+    build:
+      context: ../..
+      dockerfile: deploy/maintenance/Dockerfile
+    image: ${APP_IMAGE:-appcamacon:current}
+    pull_policy: never
+    container_name: next_monolith
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+      DATABASE_URL: ${DATABASE_URL:?definir DATABASE_URL}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?definir JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?definir JWT_REFRESH_SECRET}
+      JWT_ACCESS_EXPIRES_IN: ${JWT_ACCESS_EXPIRES_IN:-15m}
+      JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_IDENTIFICATION: ${ADMIN_IDENTIFICATION:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_NAME: ${ADMIN_NAME:-}
+    ports:
+      - "${APP_BIND:-0.0.0.0}:3000:3000"
+    volumes:
+      - appcamacon_uploads_data:/app/public/uploads
+    networks:
+      - camacon
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+networks:
+  camacon:
+    external: true
+    name: ${DOCKER_NETWORK_NAME:?definir DOCKER_NETWORK_NAME con la red actual de next_monolith}
+
+volumes:
+  appcamacon_uploads_data:
+    external: true
+    name: appcamacon_uploads_data

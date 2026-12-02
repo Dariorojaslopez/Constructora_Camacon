@@ -1,1 +1,14 @@
 node_modules
+.next
+out
+.env
+.env.*
+!deploy/maintenance/env.production.example
+public/uploads
+tsconfig.tsbuildinfo
+*.log
+backups
+deploy/maintenance/state
+*.dump
+*.tar
+*.tgz

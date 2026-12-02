@@ -1,0 +1,37 @@
+# Contexto de compilación. No afecta el volumen persistente de producción.
+.git
+.github
+.next
+out
+node_modules
+npm-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Secretos. Nunca deben quedar en una capa de la imagen.
+.env
+.env.*
+*.pem
+*.key
+
+# Archivos de usuarios. Su persistencia está en el volumen appcamacon_uploads_data.
+public/uploads
+
+# Cachés, respaldos y temporales
+coverage
+.nyc_output
+tsconfig.tsbuildinfo
+*.log
+*.tmp
+*.bak
+*.swp
+backups
+deploy/maintenance/state
+**/*.dump
+**/*.sql
+**/*.tar
+**/*.tgz
+**/*.zip
+
+.DS_Store
+Thumbs.db
